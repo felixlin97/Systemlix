@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drenaje en terreno</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1433">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0b1433;--card:#121d47;--line:#24306a;--ink:#f3f5ff;--mute:#a9b2d9;--acc:#f7e463;--ok:#4fc1c6;--bad:#ff7a63;--in:#0e1840}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:12px 14px 40px}
+h1{font:800 30px/1.05 "Red Hat Display",sans-serif;margin:6px 0 2px}
+h2{font:700 20px/1.2 "Red Hat Display",sans-serif;margin:20px 0 8px}
+.sub{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 12px}
+#estado{color:var(--ok)}#estado.warn{color:var(--acc)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:14px -14px 0;padding:0 14px 4px;scrollbar-width:none}
+.tabs button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px "Red Hat Text",sans-serif}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#0b1433}
+.total{margin:12px 0;padding:16px;border-radius:14px;background:linear-gradient(135deg,#3b4fd8,#1d2a78)}
+.total .lab{font-size:14px;color:#dfe4ff}
+.total .num{font:800 46px/1 "Red Hat Display",sans-serif;margin:4px 0}
+.total .num small{font:700 18px "Red Hat Text",sans-serif;margin-left:6px}
+.total .det{font-size:14px;color:#dfe4ff}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 108px 92px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row .p{font:700 19px "Red Hat Display",sans-serif}
+.row .e{display:block;font:400 13px "Red Hat Text",sans-serif;color:var(--mute)}
+.row .r{text-align:right;font:700 18px "Red Hat Display",sans-serif}
+.row .r small{display:block;font:400 13px "Red Hat Text",sans-serif;color:var(--mute)}
+.row .r small.var{color:var(--bad);font-weight:700}
+.row .r.vacio{color:var(--mute);font-weight:400}
+input,select{width:100%;min-height:48px;font:600 20px "Red Hat Text",sans-serif;color:var(--ink);background:var(--in);border:2px solid var(--line);border-radius:10px;padding:6px 10px;text-align:center}
+select{font-size:16px;text-align:left}
+input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px;border-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.modo{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:12px 0 4px;border:2px solid var(--acc);border-radius:12px;overflow:hidden}
+.modo button{min-height:46px;border:0;background:transparent;color:var(--ink);font:700 17px "Red Hat Display",sans-serif}
+.modo button[aria-pressed=true]{background:var(--acc);color:#0b1433}
+.rrow{grid-template-columns:minmax(0,1fr) 58px 58px 80px}
+.rrow input{font-size:18px;padding:6px 4px}
+.rhead{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 80px;gap:10px;font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
+.rhead span:last-child{text-align:right}
+.camb{color:var(--acc)}
+.rrow input.mod{border-color:var(--acc)}
+.flu{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.flu label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
+.dif{margin-top:12px;font:700 20px "Red Hat Display",sans-serif}
+.dif small{display:block;font:400 14px "Red Hat Text",sans-serif;color:var(--mute)}
+.dif.alto{color:var(--bad)}.dif.bien{color:var(--ok)}
+.card{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:10px}
+.card h3{margin:0 0 6px;font:700 18px "Red Hat Display",sans-serif;display:flex;justify-content:space-between;gap:8px}
+.card h3 span{color:var(--acc)}
+.card p{margin:2px 0;font-size:15px;color:#dfe4ff}
+.card p.ctl,.card .ctl{color:#b9f5d0}
+.card p.err{color:var(--bad);font-weight:700}
+.card .btn{margin-top:10px;width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{flex:1 1 150px;min-height:48px;border-radius:12px;border:0;background:var(--acc);color:#0b1433;font:700 16px "Red Hat Text",sans-serif;padding:0 14px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.btn.sec{background:transparent;color:var(--ink);border:2px solid var(--line)}
+details{margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
+summary{min-height:44px;display:flex;align-items:center;font:700 17px "Red Hat Display",sans-serif;cursor:pointer}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 6px 0 12px;border-radius:20px;background:var(--in);border:1px solid var(--line);font-size:15px}
+.chip button{min-width:32px;min-height:32px;border:0;border-radius:16px;background:transparent;color:var(--mute);font-size:18px}
+#dlg{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px}
+#dlg.open{display:flex}
+#dlg div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:380px}
+#copiado{min-height:20px;color:var(--ok);font-size:14px;margin-top:8px}
+textarea{width:100%;min-height:160px;margin-top:8px;background:var(--in);color:var(--ink);border:1px solid var(--line);border-radius:10px;font:14px "Red Hat Text",sans-serif;padding:8px}
+@media (prefers-reduced-motion:no-preference){.tabs button,.btn{transition:background .15s}}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Drenaje en terreno</h1>
+  <div class="sub"><span id="fecha">Medición sin empezar</span><span id="estado">Cargando…</span></div>
+
+  <div class="modo" id="modo"><button type="button" data-m="dren" aria-pressed="true">Drenaje</button><button type="button" data-m="riego" aria-pressed="false">Riego</button></div>
+  <label class="hint" for="quien">Quién mide</label>
+  <input id="quien" type="text" autocomplete="name" placeholder="Tu nombre" style="text-align:left;font-size:17px">
+
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <section id="vista"></section>
+
+  <div class="btns">
+    <a class="btn" id="bWsp" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    <button class="btn sec" id="bCopiar" type="button">Copiar resumen</button>
+    <button class="btn sec" id="bNueva" type="button">Nueva medición</button>
+  </div>
+  <div id="copiado"></div>
+  <textarea id="txtCopia" hidden readonly></textarea>
+  <input id="fCtrl" type="file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+
+  <details id="ajustes">
+    <summary>Ajustes: balde y pilas</summary>
+    <label class="hint" for="balde">Volumen del balde (litros)</label>
+    <input id="balde" type="text" inputmode="decimal" autocomplete="off">
+    <p class="hint">Pilas por estación. Toca × para sacar una pila; agrega una nueva abajo.</p>
+    <div id="listaPilas"></div>
+    <div class="grid2">
+      <div><label class="hint" for="nPila">Nº pila</label><input id="nPila" type="text" inputmode="numeric" autocomplete="off"></div>
+      <div><label class="hint" for="nEst">Estación</label><select id="nEst"></select></div>
+    </div>
+    <label class="hint" for="nEtapa">Etapa</label>
+    <select id="nEtapa"><option>Impregnación</option><option selected>Cabeza</option><option>Intermedia</option><option>Cola</option><option>Estruje</option></select>
+    <div class="btns"><button class="btn" id="bAgregar" type="button">Agregar o mover pila</button></div>
+    <p class="hint">Cálculo igual al control diario: drenaje = balde × 3,6 ÷ segundos, menos la corrección por percolación (−8,134 × ln(seg) + 17,638 %, solo bajo 8,7 s). Lista de pilas tomada del control interno del 20-12-2026. La comparación es solo contra la medición anterior hecha en terreno.</p>
+  </details>
+</main>
+
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div>
+    <h2 id="dlgT" style="margin-top:0">¿Empezar una medición nueva?</h2>
+    <p id="dlgP">Esta medición queda guardada como referencia para comparar la próxima. Se borran los tiempos de balde y las lecturas de flujómetro.</p>
+    <div class="btns"><button class="btn" id="dSi" type="button">Sí, empezar nueva</button><button class="btn sec" id="dNo" type="button">Cancelar</button></div>
+  </div>
+</div>
+
+<script>
+{
+const EST = [
+  {k:'SR-1(cord)', t:'SR-1 cord', n:'SR-1 cordillera'},
+  {k:'SR-1(sur)', t:'SR-1 sur', n:'SR-1 sur'},
+  {k:'SR-1(costa)', t:'SR-1 costa', n:'SR-1 costa'},
+  {k:'SR-2', t:'SR-2', n:'SR-2'},
+  {k:'res', t:'Resumen', n:'Resumen'}
+];
+const BASE_FECHA = '20-12-2026';
+const BASE = [[31,"SR-1(cord)","Cola",10.5],[41,"SR-2","Estruje",1.6],[42,"SR-2","Estruje",7.6],[43,"SR-2","Cola",20.0],[44,"SR-2","Intermedia",17.2],[45,"SR-2","Intermedia",19.9],[46,"SR-2","Intermedia",28.6],[47,"SR-2","Cabeza",22.6],[49,"SR-2","Intermedia",21.8],[54,"SR-1(sur)","Estruje",5.4],[57,"SR-1(costa)","Cabeza",20.9],[58,"SR-1(costa)","Cabeza",16.4],[59,"SR-1(sur)","Cabeza",22.9],[60,"SR-1(cord)","Intermedia",8.1],[61,"SR-1(cord)","Intermedia",4.7],[62,"SR-1(costa)","Cabeza",11.0],[63,"SR-1(costa)","Cabeza",24.0],[64,"SR-1(costa)","Cabeza",7.1],[65,"SR-1(costa)","Cabeza",18.1],[66,"SR-1(cord)","Estruje",3.1],[67,"SR-1(costa)","Cabeza",9.2],[68,"SR-1(costa)","Cabeza",13.2],[69,"SR-1(costa)","Impregnación",0.0],[70,"SR-1(costa)","Impregnación",0.0],[71,"SR-1(cord)","Cabeza",21.5],[73,"SR-1(cord)","Cabeza",9.0],[77,"SR-1(cord)","Cabeza",18.7],[78,"SR-1(cord)","Cabeza",4.4],[79,"SR-1(costa)","Cabeza",9.1],[80,"SR-1(cord)","Cabeza",17.2],[81,"SR-1(costa)","Cabeza",8.6],[82,"SR-1(cord)","Cabeza",8.5],[85,"SR-2","Cabeza",9.3],[86,"SR-2","Cabeza",8.1],[87,"SR-2","Cabeza",6.0],[88,"SR-1(costa)","Impregnación",0.0],[94,"SR-2","Impregnación",0.0]];
+
+// Riego por tasa (21-12): m³/h = tasa (L/h·m²) × área media (m², matriz) ÷ 1000. Horas TA/TB del control interno del 20-12.
+const RBASE_FECHA = '20-12-2026';
+const RBASE = [[31,"R-3","R-3 CORD","Amarillo/blanco",17933,12,12],[41,"VOGT","VOGT","Amarillo/blanco",34712,0,0],[42,"VOGT","VOGT","Amarillo/blanco",37414,0,0],[43,"VOGT","VOGT","Amarillo/blanco",31003,12,12],[44,"VOGT","VOGT","Mini Aspersor",31358,0,0],[45,"VOGT","VOGT","Mini Aspersor",26650,12,12],[46,"VOGT","VOGT","Mini Aspersor",26755,12,12],[47,"VOGT","VOGT","Mini Aspersor",26042,12,12],[49,"VOGT","VOGT","Mini Aspersor",21656,12,12],[54,"R-3","R-3 SUR","Amarillo/blanco",16923,0,0],[57,"R-3","R-3 SUR","Mini Aspersor",21351,12,12],[58,"R-3","R-3 SUR","Mini Aspersor",16721,12,12],[59,"R-3","R-3 SUR","Mini Aspersor",21596,12,12],[60,"R-3","R-3 CORD","Amarillo/blanco",12594,12,12],[61,"R-3","R-3 CORD","Amarillo/blanco",7750,12,12],[62,"R-3","R-3 SUR","Mini Aspersor",21823,0,0],[63,"R-3","R-3 SUR","Mini Aspersor",21358,12,12],[64,"R-3","R-3 SUR","Mini Aspersor",16747,12,12],[65,"R-4","R-4","Mini Aspersor",17725,8,12],[66,"R-3","R-3 CORD","Amarillo/blanco",14145,0,0],[67,"R-4","R-4","Mini Aspersor",15999,8,0],[68,"R-4","R-4","Mini Aspersor",16768,8,0],[69,"R-4","R-4","Mini Aspersor",16385,6,5],[70,"R-4","R-4","Mini Aspersor",36132,6,5],[71,"R-3","R-3 CORD","Amarillo/blanco",20570,12,12],[73,"R-3","R-3 CORD","Amarillo/blanco",10693,12,12],[77,"R-3","R-3 CORD","ASPERSOR N°6",23287,12,12],[78,"R-3","R-3 CORD","Mini Aspersor",15657,12,12],[79,"R-3","R-3 SUR","Mini Aspersor",13166,0,0],[80,"R-4","R-4","Mini Aspersor",18352,4,12],[81,"R-3","R-3 SUR","Mini Aspersor",13683,12,12],[82,"R-3","R-3 CORD","Mini Aspersor",12374,4,12],[85,"R-4","R-4","Mini Aspersor",15626,8,12],[86,"R-4","R-4","Mini Aspersor",11735,8,12],[87,"R-4","R-4","Mini Aspersor",8137,8,12],[88,"R-4","R-4","Mini Aspersor",15626,6,5],[94,"R-4","R-4","Mini Aspersor",8561,6,5]];
+const TASA = {'Amarillo/blanco':1, 'Amarillo':1, 'Mini Aspersor':1.3, 'ASPERSOR N°6':1.7};
+const TCORTO = {'Amarillo/blanco':'blanco/amarillo', 'Amarillo':'amarillo', 'Mini Aspersor':'mini aspersor', 'ASPERSOR N°6':'aspersor N°6'};
+const BOM = [{k:'R-3', t:'R-3'}, {k:'R-4', t:'R-4'}, {k:'VOGT', t:'VOGT'}, {k:'rres', t:'Resumen'}];
+const SECT = ['R-3 CORD', 'R-3 SUR', 'VOGT', 'R-4'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const x = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(x) ? x : null; };
+const f1 = x => x == null ? '–' : x.toLocaleString('es-CL', {minimumFractionDigits:1, maximumFractionDigits:1});
+const hora = ts => { if (!ts) return ''; const d = new Date(ts); return d.toLocaleDateString('es-CL') + ' ' + d.toLocaleTimeString('es-CL', {hour:'2-digit', minute:'2-digit'}); };
+
+let S = {t:{}, flujo:{}, otros:{}, inicio:0, editado:0};
+let C = {pilas:null, balde:22.5, editado:0};
+let tab = 'SR-1(cord)';
+let modo = 'dren', rtab = 'R-3';
+let R = {h:{}, flujo:{}, turno:{}, editado:0};
+// Control del día anterior (21-12): se carga el control interno (.xlsx) y se leen sus tablas resumen de la hoja Report LIX.
+let CT = null;
+const normT = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+async function abrirZip(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('el archivo no es un Excel .xlsx');
+  const n = dv.getUint16(e + 10, true), files = {}; let q = dv.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    const nl = dv.getUint16(q + 28, true), xl = dv.getUint16(q + 30, true), cl = dv.getUint16(q + 32, true);
+    files[td.decode(u8.subarray(q + 46, q + 46 + nl))] = {m: dv.getUint16(q + 10, true), cs: dv.getUint32(q + 20, true), off: dv.getUint32(q + 42, true)};
+    q += 46 + nl + xl + cl;
+  }
+  return async name => {
+    const f = files[name]; if (!f) return null;
+    const ini = f.off + 30 + dv.getUint16(f.off + 26, true) + dv.getUint16(f.off + 28, true), data = u8.subarray(ini, ini + f.cs);
+    if (f.m === 0) return td.decode(data);
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+}
+const colNum = L => { let n = 0; for (const ch of L) n = n * 26 + ch.charCodeAt(0) - 64; return n; };
+async function leerHoja(buf, nombre) {
+  const z = await abrirZip(buf), dp = new DOMParser();
+  const xml = async n => { const t = await z(n); return t == null ? null : dp.parseFromString(t, 'application/xml'); };
+  const wb = await xml('xl/workbook.xml'), rels = await xml('xl/_rels/workbook.xml.rels');
+  if (!wb || !rels) throw new Error('el archivo no es un Excel .xlsx');
+  const hoja = [...wb.getElementsByTagName('sheet')].find(x => normT(x.getAttribute('name')) === normT(nombre));
+  if (!hoja) throw new Error('el archivo no tiene la hoja ' + nombre);
+  const rid = hoja.getAttribute('r:id') || hoja.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+  const rel = [...rels.getElementsByTagName('Relationship')].find(x => x.getAttribute('Id') === rid);
+  if (!rel) throw new Error('no pude abrir la hoja ' + nombre);
+  const tg = rel.getAttribute('Target'), ruta = tg.startsWith('/') ? tg.slice(1) : 'xl/' + tg;
+  const ssx = await xml('xl/sharedStrings.xml');
+  const ss = ssx ? [...ssx.getElementsByTagName('si')].map(si => [...si.getElementsByTagName('t')].map(t => t.textContent).join('')) : [];
+  const sh = await xml(ruta), cel = new Map();
+  for (const c of sh.getElementsByTagName('c')) {
+    const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute('r') || ''); if (!m) continue;
+    const t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+    let val = null;
+    if (t === 's') val = v ? ss[+v.textContent] : null;
+    else if (t === 'inlineStr') val = [...c.getElementsByTagName('t')].map(x => x.textContent).join('');
+    else if (t === 'str') val = v ? v.textContent : null;
+    else if (!t || t === 'n') val = v ? Number(v.textContent) : null;
+    if (val != null && val !== '') cel.set(+m[2] * 1000 + colNum(m[1]), val);
+  }
+  return cel;
+}
+// busca una tabla por su título; encabezados en la fila de abajo y etiquetas en la columna del título
+function tabla(cel, titulo) {
+  const T = normT(titulo); let pos = null;
+  for (const [k, v] of cel) if (typeof v === 'string' && normT(v) === T) { pos = k; break; }
+  if (pos == null) return null;
+  const r0 = Math.floor(pos / 1000), c0 = pos % 1000, hr = r0 + 1, get = (r, c) => cel.get(r * 1000 + c);
+  const num = v => typeof v === 'number' && isFinite(v) ? v : null;
+  return {
+    col: (...pre) => { for (let c = c0; c < c0 + 12; c++) { const h = normT(get(hr, c)); if (h && pre.every(x => h.includes(normT(x)))) return c; } return null; },
+    val(lab, c) { if (c == null) return null; const L = normT(lab); for (let r = hr + 1; r < hr + 16; r++) if (normT(get(r, c0)) === L) return num(get(r, c)); return null; },
+    filas(c) { const out = []; for (let r = hr + 1; r < hr + 30; r++) { const n = num(get(r, c0)); if (n == null) { if (out.length || normT(get(r, c0)) === 'total') break; continue; } out.push([n, get(r, c0 + 1) || '', num(get(r, c))]); } return out; }
+  };
+}
+const fechaXL = v => { if (typeof v === 'number') { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + d.getUTCFullYear(); } return v ? String(v) : ''; };
+async function leerControl(buf) {
+  const cel = await leerHoja(buf, 'Report LIX'), out = {dren:{}, sec:{}, bom:{}, imp:null, res:{}, falta:[]};
+  for (const [k, v] of cel) if (typeof v === 'string' && normT(v) === 'fecha') { for (let c = 1; c <= 3 && !out.fecha; c++) out.fecha = fechaXL(cel.get(k + c)); break; }
+  const de = tabla(cel, 'DRENAJE POR ESTACIÓN');
+  if (de) { const cd = de.col('drenaje', 'm³/dia'), cp = de.col('conc'), ck = de.col('kilos');
+    for (const [k, lab] of [['SR-1(cord)', 'SR-1(cord)'], ['SR-1(sur)', 'SR-1(sur)'], ['SR-1(costa)', 'SR-1(costa)'], ['SR-1', 'Total SR-1'], ['SR-2', 'SR-2'], ['Total', 'Total']]) { const d = de.val(lab, cd); if (d != null) out.dren[k] = {d, ppm: de.val(lab, cp), kg: de.val(lab, ck)}; } }
+  if (!Object.keys(out.dren).length) out.falta.push('drenaje por estación');
+  const sr = tabla(cel, 'POR SET DE RIEGO');
+  if (sr) { const cr = sr.col('riego', 'm³/dia'), cd = sr.col('drenaje', 'm³/dia');
+    for (const k of SECT.concat(['Total'])) { const r = sr.val(k, cr); if (r != null) out.sec[k] = {r, d: sr.val(k, cd)}; } }
+  if (!Object.keys(out.sec).length) out.falta.push('riego por sector');
+  const rb = tabla(cel, 'RIEGO POR BOMBA');
+  if (rb) { const cr = rb.col('riego', 'm³/dia'); for (const k of ['R-3', 'R-4', 'VOGT', 'Total']) { const r = rb.val(k, cr); if (r != null) out.bom[k] = r; } }
+  const et = tabla(cel, 'RIEGO POR ETAPA'), ti = tabla(cel, 'RIEGO EN IMPREGNACIÓN');
+  const ri = et ? et.val('Impregnación', et.col('riego', 'm³/dia')) : null;
+  if (ri != null || ti) out.imp = {r: ri, pilas: ti ? ti.filas(ti.col('riego', 'm³/dia')).filter(x => x[2] != null) : []};
+  if (out.imp && out.imp.r == null) out.imp.r = out.imp.pilas.reduce((a, x) => a + x[2], 0);
+  if (!out.imp) out.falta.push('riego en impregnación');
+  const rd = tabla(cel, 'RESUMEN DEL DÍA');
+  if (rd) { const c = rd.col('m³/dia'); out.res = {riego: rd.val('Riego total', c), dren: rd.val('Drenaje total', c), efh: rd.val('Ef. hidráulica', c), ppm: rd.val('Concentración media (ppm)', c), kg: rd.val('Kilos del día', c)}; }
+  if (out.res.riego == null) out.res.riego = (out.sec.Total || {}).r ?? out.bom.Total ?? null;
+  if (out.res.dren == null) out.res.dren = (out.dren.Total || {}).d ?? null;
+  if (!Object.keys(out.dren).length && !Object.keys(out.sec).length) throw new Error('no encontré las tablas del control interno en la hoja Report LIX');
+  return out;
+}
+const fct = () => CT && CT.fecha ? CT.fecha.slice(0, 5) : '';
+const pctTxt = (calc, ctl) => { if (!ctl) return ''; const v = Math.round((calc - ctl) / ctl * 100); return ' · calculado ' + (v >= 0 ? '+' : '−') + Math.abs(v) + '%'; };
+function ctrlCardHTML() {
+  if (!CT) return `<p>Carga tu control interno (.xlsx) del día anterior para ver aquí su drenaje y riego por sector e impregnación.</p><button class="btn" type="button" data-ctrl="1">Cargar control del día</button>`;
+  const r = CT.res || {};
+  return `<h3>Control del ${esc(CT.fecha || '?')}<span></span></h3><p>Cargado ${esc(hora(CT.cargado))}${CT.archivo ? ' · ' + esc(CT.archivo) : ''}</p>
+    ${r.riego != null ? `<p class="ctl">Riego total ${f0(r.riego)} m³/día (${f1(r.riego / 24)} m³/h)</p>` : ''}
+    ${r.dren != null ? `<p class="ctl">Drenaje total ${f0(r.dren)} m³/día (${f1(r.dren / 24)} m³/h)</p>` : ''}
+    ${r.ppm != null ? `<p class="ctl">Concentración ${f0(r.ppm)} ppm${r.kg != null ? ' · kilos ' + f0(r.kg) + ' kg/día' : ''}</p>` : ''}
+    ${CT.falta && CT.falta.length ? `<p>No encontré: ${esc(CT.falta.join(', '))}.</p>` : ''}
+    <button class="btn sec" type="button" data-ctrl="1">Cargar otro control</button>`;
+}
+function pintarCtrlCard(msg, err) { const el = $('ctrlCard'); if (el) el.innerHTML = (msg ? `<p${err ? ' class="err"' : ''}>${esc(msg)}</p>` : '') + ctrlCardHTML(); }
+async function cargarCtrl(file) {
+  pintarCtrlCard('Leyendo ' + file.name + '…');
+  try {
+    const c = await leerControl(await file.arrayBuffer());
+    CT = Object.assign(c, {archivo: file.name, cargado: Date.now(), editado: Date.now()});
+    guardarCT(); vista(); estado('Control del ' + fct() + ' cargado');
+  } catch (e) { pintarCtrlCard('No pude leer el archivo: ' + (e && e.message || e), true); }
+}
+function guardarCT() {
+  local('dren_CT', CT);
+  if (db && dbListo) db.doc('control/ultimo').set(JSON.parse(JSON.stringify(CT))).catch(() => { pendiente = true; });
+}
+let tGuardarR = null;
+const f0 = x => Math.round(x).toLocaleString('es-CL');
+// las pilas de la bomba R-4 riegan con tasa 1,4.
+const TASA_BOMBA = {'R-4':1.4};
+const tasaDe = p => TASA_BOMBA[p[1]] || TASA[p[3]] || 0;
+const qh = p => tasaDe(p) * (p[4] || 0) / 1000;
+function hrs(p) { const x = R.h[p[0]]; return x ? [num(x[0]) || 0, num(x[1]) || 0] : [p[5], p[6]]; }
+const hstr = (p, i) => { const x = R.h[p[0]]; return x ? x[i] : String(p[5 + i]); };
+const cambiado = p => { const [a, b] = hrs(p); return a !== p[5] || b !== p[6]; };
+// etapa de cada pila = la de la lista de drenaje (control interno del 20-12)
+const etapaDe = n => (pilas().find(x => x[0] === n) || [])[2] || '';
+const deImpreg = () => RBASE.filter(p => etapaDe(p[0]) === 'Impregnación').sort((a, b) => a[0] - b[0]);
+const deBomba = k => RBASE.filter(p => p[1] === k).sort((a, b) => a[2].localeCompare(b[2]) || a[0] - b[0]);
+function totR(lista) {
+  let dia = 0, ta = 0, tb = 0, n = 0;
+  for (const p of lista) { const [a, b] = hrs(p), q = qh(p); dia += q * (a + b); if (a > 0) ta += q; if (b > 0) tb += q; if (a + b > 0) n++; }
+  return {dia, ta, tb, n, de: lista.length};
+}
+const turnoAhora = () => { const h = new Date().getHours(); return h >= 7 && h < 19 ? 'A' : 'B'; };
+const turnoDe = k => R.turno[k] || turnoAhora();
+function difR(k, t) {
+  const fl = num(R.flujo[k]); if (fl == null) return {txt:'Anota la lectura del flujómetro de la bomba para comparar.', cls:''};
+  const calc = turnoDe(k) === 'A' ? t.ta : t.tb, d = fl - calc, pc = fl ? d / fl * 100 : 0;
+  return {txt: (d >= 0 ? '+' : '−') + f1(Math.abs(d)) + ' m³/h (' + f1(Math.abs(pc)) + '%)<small>El flujómetro marca ' + f1(Math.abs(d)) + ' m³/h ' + (d >= 0 ? 'más' : 'menos') + ' que lo calculado para el turno ' + turnoDe(k) + ' (' + f1(calc) + ' m³/h).</small>', cls: Math.abs(pc) > 10 ? 'alto' : 'bien'};
+}
+let db = null, dbListo = false, tGuardar = null, tConfig = null, pendiente = false, conectando = false;
+let jefe = true; // todos ven la comparación con el control (21-12)
+
+const pilas = () => (C.pilas && C.base === BASE_FECHA) ? C.pilas : BASE;
+const dm = ts => { const d = new Date(ts); return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+// referencia de cada pila: solo su última medición en terreno (S.prev). El control no se usa (21-12).
+function refDe(p) {
+  const a = (S.prev || {})[p[0]];
+  if (a && a[0] > 0) return {v: a[0], lab: 'medición ' + dm(a[1])};
+  return null;
+}
+const dePila = k => pilas().filter(p => p[1] === k).sort((a, b) => a[0] - b[0]);
+function drenaje(seg) {
+  if (!(seg > 0)) return null;
+  const q = C.balde * 3.6 / seg;
+  const pc = seg > 8.7 ? 0 : -8.134 * Math.log(seg) + 17.638;
+  return q * (100 - pc) / 100;
+}
+function totEst(k) {
+  let s = 0, n = 0;
+  for (const p of dePila(k)) { const d = drenaje(num(S.t[p[0]])); if (d != null) { s += d; n++; } }
+  return {s, n, de: dePila(k).length};
+}
+function totSR1() {
+  const a = ['SR-1(cord)', 'SR-1(sur)', 'SR-1(costa)'].map(totEst);
+  return {s: a.reduce((x, y) => x + y.s, 0), n: a.reduce((x, y) => x + y.n, 0)};
+}
+function difTxt(k, medido) {
+  const fl = num(S.flujo[k]); if (fl == null) return {txt:'Anota la lectura del flujómetro para comparar.', cls:''};
+  const total = medido;
+  const d = fl - total, pc = fl ? d / fl * 100 : 0;
+  const quien = d >= 0 ? 'El flujómetro marca ' + f1(Math.abs(d)) + ' m³/h más que lo medido' : 'El flujómetro marca ' + f1(Math.abs(d)) + ' m³/h menos que lo medido';
+  return {txt: (d >= 0 ? '+' : '−') + f1(Math.abs(d)) + ' m³/h (' + f1(Math.abs(pc)) + '%)<small>' + quien + ' (' + f1(total) + ' m³/h).</small>', cls: Math.abs(pc) > 10 ? 'alto' : 'bien'};
+}
+
+function tabs() {
+  const L = modo === 'riego' ? BOM : EST, act = modo === 'riego' ? rtab : tab;
+  $('tabs').innerHTML = L.map(e => `<button type="button" role="tab" data-k="${e.k}" aria-selected="${e.k === act}">${e.t}</button>`).join('');
+}
+function modoUI() {
+  for (const b of $('modo').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.m === modo));
+  $('titulo').textContent = modo === 'riego' ? 'Riego en terreno' : 'Drenaje en terreno';
+  $('bNueva').textContent = modo === 'riego' ? 'Volver a horas del control' : 'Nueva medición';
+  $('ajustes').hidden = modo === 'riego';
+}
+function bloqueFlujo(k) {
+  const id = k.replace(/\W/g, '');
+  return `<div class="flu">
+    <label for="fl_${id}">Lectura flujómetro (m³/h)</label>
+    <input id="fl_${id}" data-f="flujo" data-k="${esc(k)}" type="text" inputmode="decimal" autocomplete="off" value="${esc(S.flujo[k] ?? '')}">
+    <div class="dif" id="dif_${id}"></div>
+  </div>`;
+}
+function vista() {
+  const v = $('vista');
+  if (modo === 'riego') { vistaRiego(); return; }
+  if (tab === 'res') { v.innerHTML = resumenHTML(); pintarResumen(); return; }
+  const e = EST.find(x => x.k === tab);
+  v.innerHTML = `<div class="total"><div class="lab">${e.n} · drenaje medido</div><div class="num" id="tot">0<small>m³/h</small></div><div class="det" id="totDet"></div></div>
+    <p class="hint">Anota los segundos que demora en llenarse el balde. Pila vacía = no se cuenta.${jefe ? ' Si una pila sale en rojo (cambia más de 25% respecto de su medición anterior), vuelve a medir su balde.' : ''}</p>
+    ${dePila(tab).map(p => `<div class="row"><div class="p">Pila ${p[0]}<span class="e">${esc(p[2] || '')}${jefe && refDe(p) ? ' · ' + refDe(p).lab + ': ' + f1(refDe(p).v) : ''}</span></div>
+      <input id="t_${p[0]}" data-f="t" data-k="${p[0]}" type="text" inputmode="decimal" autocomplete="off" placeholder="seg" aria-label="Segundos pila ${p[0]}" value="${esc(S.t[p[0]] ?? '')}">
+      <div class="r" id="r_${p[0]}"></div></div>`).join('')}
+    ${bloqueFlujo(tab)}`;
+  pintar();
+}
+function pintar() {
+  if (modo === 'riego') { pintarRiego(); return; }
+  if (tab === 'res') { pintarResumen(); return; }
+  for (const p of dePila(tab)) {
+    const d = drenaje(num(S.t[p[0]])), r = $('r_' + p[0]); if (!r) continue;
+    r.className = 'r' + (d == null ? ' vacio' : '');
+    const rf = refDe(p), v = (jefe && d != null && rf) ? (d - rf.v) / rf.v * 100 : null;
+    r.innerHTML = d == null ? '–' : f1(d) + '<small' + (v != null && Math.abs(v) > 25 ? ' class="var"' : '') + '>' + (v == null ? 'm³/h' : (Math.round(v) >= 0 ? '+' : '−') + Math.abs(Math.round(v)) + '% vs anterior') + '</small>';
+  }
+  const t = totEst(tab);
+  $('tot').innerHTML = f1(t.s) + '<small>m³/h</small>';
+  const ref = dePila(tab).filter(p => num(S.t[p[0]]) > 0).reduce((x, p) => x + (refDe(p)?.v || 0), 0);
+  $('totDet').textContent = t.n + ' de ' + t.de + ' pilas medidas' + (jefe && t.n && ref > 0 ? ' · en la medición anterior daban ' + f1(ref) + ' m³/h' : '');
+  const d = difTxt(tab, t.s), el = $('dif_' + tab.replace(/\W/g, ''));
+  el.className = 'dif ' + d.cls; el.innerHTML = d.txt;
+}
+function resumenHTML() {
+  return `<div class="total"><div class="lab">Total drenaje medido (SR-1 + SR-2)</div><div class="num" id="tot">0<small>m³/h</small></div><div class="det" id="totDet"></div></div>
+    <div id="cards"></div>
+    <h2>Comparar SR-1 completa</h2>${bloqueFlujo('SR-1')}`;
+}
+function pintarResumen() {
+  const sr1 = totSR1(), sr2 = totEst('SR-2');
+  $('tot').innerHTML = f1(sr1.s + sr2.s) + '<small>m³/h</small>';
+  const ctot = CT && CT.dren && CT.dren.Total;
+  $('totDet').textContent = (sr1.n + sr2.n) + ' pilas medidas' + (ctot ? ' · control ' + fct() + ': ' + f1(ctot.d / 24) + ' m³/h' : '');
+  const filas = ['SR-1(cord)', 'SR-1(sur)', 'SR-1(costa)'].map(k => [EST.find(e => e.k === k).n, totEst(k), k])
+    .concat([['SR-1 total', sr1, 'SR-1'], ['SR-2', sr2, 'SR-2']]);
+  $('cards').innerHTML = filas.map(([n, t, k]) => {
+    const fl = num(S.flujo[k]), d = difTxt(k, t.s);
+    const c = CT && CT.dren && CT.dren[k];
+    return `<div class="card"><h3>${esc(n)}<span>${f1(t.s)} m³/h</span></h3><p>${t.n} pilas medidas</p>
+      <p>${fl == null ? 'Sin lectura de flujómetro' : 'Flujómetro ' + f1(fl) + ' m³/h · diferencia ' + d.txt.replace(/<small>.*<\/small>/, '')}</p>
+      ${c ? `<p class="ctl">Control ${fct()}: ${f1(c.d / 24)} m³/h${c.ppm ? ' · ' + f0(c.ppm) + ' ppm' : ''}</p>` : ''}</div>`;
+  }).join('');
+  const d = difTxt('SR-1', sr1.s), el = $('dif_SR1');
+  if (el) { el.className = 'dif ' + d.cls; el.innerHTML = d.txt; }
+}
+function filaRiego(p) {
+  return `<div class="row rrow"><div class="p">Pila ${p[0]}<span class="e" id="re_${p[0]}"></span></div>
+    <input id="ha_${p[0]}" data-r="0" data-k="${p[0]}" type="text" inputmode="decimal" autocomplete="off" aria-label="Horas turno A pila ${p[0]}" value="${esc(hstr(p, 0))}">
+    <input id="hb_${p[0]}" data-r="1" data-k="${p[0]}" type="text" inputmode="decimal" autocomplete="off" aria-label="Horas turno B pila ${p[0]}" value="${esc(hstr(p, 1))}">
+    <div class="r" id="rr_${p[0]}"></div></div>`;
+}
+function bloqueFlujoR(k) {
+  const id = k.replace(/\W/g, ''), t = turnoDe(k);
+  return `<div class="flu">
+    <label for="rt_${id}">Turno de la lectura</label>
+    <select id="rt_${id}" data-rt="1" data-k="${esc(k)}"><option value="A"${t === 'A' ? ' selected' : ''}>Turno A</option><option value="B"${t === 'B' ? ' selected' : ''}>Turno B</option></select>
+    <label for="rf_${id}">Flujómetro de la bomba ${esc(k)} (m³/h)</label>
+    <input id="rf_${id}" data-rf="1" data-k="${esc(k)}" type="text" inputmode="decimal" autocomplete="off" value="${esc(R.flujo[k] ?? '')}">
+    <div class="dif" id="rd_${id}"></div>
+  </div>`;
+}
+function vistaRiego() {
+  const v = $('vista');
+  if (rtab === 'rres') {
+    v.innerHTML = `<div class="total"><div class="lab">Riego total del día</div><div class="num" id="tot">0<small>m³/día</small></div><div class="det" id="totDet"></div></div>
+      <h2>Por bomba</h2><div id="cardsB"></div><h2>Por sector de riego</h2><div id="cardsS"></div><h2>Riego en impregnación</h2><div id="cardImp" class="card"></div><h2>Horas cambiadas</h2><div id="cambios" class="card"></div>
+      <h2>Control del día anterior</h2><div id="ctrlCard" class="card"></div>`;
+    pintarRiego(); return;
+  }
+  v.innerHTML = `<div class="total"><div class="lab">Bomba ${esc(rtab)} · riego del día</div><div class="num" id="tot">0<small>m³/día</small></div><div class="det" id="totDet"></div></div>
+    <p class="hint">Riego = tasa × área (blanco/amarillo 1, mini aspersor 1,3, N°6 1,7 L/h por m²; pilas de R-4: 1,4). Cambia las horas de cada turno para ver cómo queda; 0 horas = pila detenida. Las horas que cambias quedan en amarillo.</p>
+    <div class="rhead"><span></span><span>Horas TA</span><span>Horas TB</span><span>m³/día</span></div>
+    ${deBomba(rtab).map(filaRiego).join('')}
+    ${bloqueFlujoR(rtab)}`;
+  pintarRiego();
+}
+function pintarRiego() {
+  if (rtab === 'rres') {
+    const all = totR(RBASE);
+    $('tot').innerHTML = f0(all.dia) + '<small>m³/día</small>';
+    const crt = CT && CT.res && CT.res.riego;
+    $('totDet').textContent = all.n + ' pilas regando · promedio ' + f1(all.dia / 24) + ' m³/h' + (crt ? ' · control ' + fct() + ': ' + f0(crt) + ' m³/día' : '');
+    $('cardsB').innerHTML = BOM.filter(b => b.k !== 'rres').map(b => {
+      const t = totR(deBomba(b.k)), fl = num(R.flujo[b.k]), d = difR(b.k, t);
+      return `<div class="card"><h3>${esc(b.t)}<span>${f0(t.dia)} m³/día</span></h3><p>${t.n} pilas regando · caudal turno A ${f1(t.ta)} m³/h · turno B ${f1(t.tb)} m³/h</p>
+        <p>${fl == null ? 'Sin lectura de flujómetro' : 'Flujómetro ' + f1(fl) + ' m³/h (turno ' + turnoDe(b.k) + ') · diferencia ' + d.txt.replace(/<small>.*<\/small>/, '')}</p>
+        ${CT && CT.bom && CT.bom[b.k] != null ? `<p class="ctl">Control ${fct()}: ${f0(CT.bom[b.k])} m³/día${pctTxt(t.dia, CT.bom[b.k])}</p>` : ''}</div>`;
+    }).join('');
+    $('cardsS').innerHTML = SECT.map(sc => { const t = totR(RBASE.filter(p => p[2] === sc)), c = CT && CT.sec && CT.sec[sc]; return `<div class="card"><h3>${esc(sc)}<span>${f0(t.dia)} m³/día</span></h3><p>${t.n} pilas regando · promedio ${f1(t.dia / 24)} m³/h</p>
+      ${c ? `<p class="ctl">Control ${fct()}: riego ${f0(c.r)} m³/día${c.d != null ? ' · drenaje ' + f0(c.d) + ' m³/día' : ''}${pctTxt(t.dia, c.r)}</p>` : ''}</div>`; }).join('');
+    const im = deImpreg(), ti = totR(im);
+    const ci = CT && CT.imp, ctr = CT && CT.res && CT.res.riego, cip = n => { const x = ci && ci.pilas.find(y => y[0] === n); return x ? x[2] : null; };
+    $('cardImp').innerHTML = `<h3>Impregnación<span>${f0(ti.dia)} m³/día</span></h3><p>${ti.n} de ${ti.de} pilas regando · promedio ${f1(ti.dia / 24)} m³/h · ${all.dia ? f1(ti.dia / all.dia * 100) : '0'}% del riego total</p>` +
+      (ci && ci.r != null ? `<p class="ctl">Control ${fct()}: ${f0(ci.r)} m³/día${ctr ? ' (' + f1(ci.r / ctr * 100) + '% del riego)' : ''}${pctTxt(ti.dia, ci.r)}</p>` : '') +
+      im.map(p => { const [a, b] = hrs(p), q = qh(p), c = cip(p[0]); return `<p>Pila ${p[0]} (${esc(p[1])}): ${a}/${b} h · ${f1(q)} m³/h · <b${cambiado(p) ? ' class="camb"' : ''}>${a + b > 0 ? f0(q * (a + b)) + ' m³/día' : 'detenida'}</b>${c != null ? ' · <span class="ctl">control ' + f0(c) + '</span>' : ''}</p>`; }).join('');
+    pintarCtrlCard();
+    const ch = RBASE.filter(cambiado);
+    $('cambios').innerHTML = ch.length ? ch.map(p => { const [a, b] = hrs(p); return `<p>Pila ${p[0]} (${esc(p[1])}): ${p[5]}/${p[6]} h → <b class="camb">${a}/${b} h</b> · ${f0(qh(p) * (a + b) - qh(p) * (p[5] + p[6]))} m³/día</p>`; }).join('') : '<p>Sin cambios: todas las pilas con las horas del control del ' + RBASE_FECHA.slice(0, 5) + '.</p>';
+    return;
+  }
+  for (const p of deBomba(rtab)) {
+    const [a, b] = hrs(p), q = qh(p), e = $('re_' + p[0]), r = $('rr_' + p[0]); if (!r) continue;
+    e.innerHTML = esc(p[2]) + (etapaDe(p[0]) === 'Impregnación' ? ' · <b>impregnación</b>' : '') + ' · ' + esc(TCORTO[p[3]] || p[3] || 'sin tipo') + ' · ' + f1(q) + ' m³/h' + (cambiado(p) ? ' · <span class="camb">control ' + p[5] + '/' + p[6] + ' h</span>' : '');
+    $('ha_' + p[0]).classList.toggle('mod', a !== p[5]); $('hb_' + p[0]).classList.toggle('mod', b !== p[6]);
+    r.className = 'r' + (a + b > 0 ? '' : ' vacio');
+    r.innerHTML = a + b > 0 ? f0(q * (a + b)) + '<small>m³/día</small>' : 'detenida';
+  }
+  const t = totR(deBomba(rtab)), base = deBomba(rtab).reduce((x, p) => x + qh(p) * (p[5] + p[6]), 0);
+  $('tot').innerHTML = f0(t.dia) + '<small>m³/día</small>';
+  $('totDet').textContent = t.n + ' de ' + t.de + ' pilas regando · caudal turno A ' + f1(t.ta) + ' m³/h · turno B ' + f1(t.tb) + ' m³/h' + (Math.round(t.dia) !== Math.round(base) ? ' · con horas del control: ' + f0(base) + ' m³/día' : '');
+  const d = difR(rtab, t), el = $('rd_' + rtab.replace(/\W/g, ''));
+  el.className = 'dif ' + d.cls; el.innerHTML = d.txt;
+}
+function riegoTexto() {
+  const q = ($('quien').value || '').trim(), lin = ['Riego en terreno ' + hora(Date.now()) + (q ? ' · ' + q : '')];
+  for (const b of BOM.filter(b => b.k !== 'rres')) {
+    const t = totR(deBomba(b.k)), fl = num(R.flujo[b.k]);
+    lin.push(b.t + ': ' + f0(t.dia) + ' m³/día · caudal TA ' + f1(t.ta) + ' / TB ' + f1(t.tb) + ' m³/h' + (fl == null ? '' : ' · flujómetro ' + f1(fl) + ' (turno ' + turnoDe(b.k) + ')'));
+  }
+  const tot = totR(RBASE).dia, im = deImpreg(), ti = totR(im);
+  lin.push('Total: ' + f0(tot) + ' m³/día');
+  lin.push('Impregnación: ' + f0(ti.dia) + ' m³/día (' + (tot ? f1(ti.dia / tot * 100) : '0') + '% del total) · ' + im.map(p => { const [a, b] = hrs(p); return 'P' + p[0] + ' ' + f0(qh(p) * (a + b)); }).join(', '));
+  const ch = RBASE.filter(cambiado);
+  if (ch.length) { lin.push('', 'Cambios de horas (control ' + RBASE_FECHA.slice(0, 5) + ' → ahora, TA/TB):'); for (const p of ch) { const [a, b] = hrs(p); lin.push('Pila ' + p[0] + ' (' + p[1] + '): ' + p[5] + '/' + p[6] + ' → ' + a + '/' + b + ' h'); } }
+  return lin.join('\n');
+}
+function guardarR() {
+  local('dren_R', R);
+  clearTimeout(tGuardarR);
+  if (!db || !dbListo) { estado(db ? 'Guardado en el teléfono' : 'Guardado en este teléfono', !db); return; }
+  estado('Guardando…', true);
+  tGuardarR = setTimeout(async () => {
+    try { await db.doc('riego/actual').set(JSON.parse(JSON.stringify(R))); estado('Guardado'); }
+    catch (e) { pendiente = true; estado('Sin señal: guardado en el teléfono, se sube solo al volver la señal', true); }
+  }, 700);
+}
+function cabecera() {
+  if (modo === 'riego') { $('fecha').textContent = 'Horas base: control del ' + RBASE_FECHA + (RBASE.some(cambiado) ? ' · con cambios' : ''); return; }
+  $('fecha').textContent = S.inicio ? 'Medición del ' + hora(S.inicio) : 'Medición sin empezar';
+}
+function estado(txt, warn) { const e = $('estado'); e.textContent = txt; e.className = warn ? 'warn' : ''; }
+
+// guardar
+function local(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+function guardar() {
+  local('dren_S', S);
+  clearTimeout(tGuardar);
+  if (!db || !dbListo) { estado(db ? 'Guardado en el teléfono' : 'Guardado en este teléfono', !db); return; }
+  estado('Guardando…', true);
+  tGuardar = setTimeout(async () => {
+    try { await db.doc('mediciones/actual').set(JSON.parse(JSON.stringify(S))); estado('Guardado'); }
+    catch (e) { pendiente = true; estado('Sin señal: guardado en el teléfono, se sube solo al volver la señal', true); }
+  }, 700);
+}
+function guardarConfig() {
+  local('dren_C', C);
+  clearTimeout(tConfig);
+  if (!db || !dbListo) return;
+  tConfig = setTimeout(async () => { try { await db.doc('config/pilas').set(JSON.parse(JSON.stringify(C))); } catch (e) {} }, 700);
+}
+
+// eventos
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (modo === 'riego') rtab = b.dataset.k; else tab = b.dataset.k; tabs(); vista(); window.scrollTo({top:0}); });
+$('modo').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (!b || b.dataset.m === modo) return; modo = b.dataset.m; local('dren_modo', modo); modoUI(); tabs(); cabecera(); vista(); });
+$('vista').addEventListener('input', e => {
+  const i = e.target;
+  if (i.dataset.r) { const p = RBASE.find(x => String(x[0]) === i.dataset.k); const cur = R.h[i.dataset.k] || [String(p[5]), String(p[6])]; cur[+i.dataset.r] = i.value.trim(); R.h[i.dataset.k] = cur; R.editado = Date.now(); cabecera(); pintar(); guardarR(); return; }
+  if (i.dataset.rf) { R.flujo[i.dataset.k] = i.value.trim(); R.editado = Date.now(); pintar(); guardarR(); return; }
+  if (i.dataset.rt) { R.turno[i.dataset.k] = i.value; R.editado = Date.now(); pintar(); guardarR(); return; }
+  if (!i.dataset.f) return;
+  S[i.dataset.f][i.dataset.k] = i.value.trim();
+  if (!S.inicio) S.inicio = Date.now();
+  S.editado = Date.now();
+  cabecera(); pintar(); guardar();
+});
+$('bNueva').addEventListener('click', () => {
+  $('dlgT').textContent = modo === 'riego' ? '¿Volver a las horas del control?' : '¿Empezar una medición nueva?';
+  $('dlgP').textContent = modo === 'riego' ? 'Todas las pilas vuelven a las horas del control del ' + RBASE_FECHA + ' y se borran las lecturas de flujómetro de riego.' : 'Esta medición queda guardada como referencia para comparar la próxima. Se borran los tiempos de balde y las lecturas de flujómetro.';
+  $('dSi').textContent = modo === 'riego' ? 'Sí, volver' : 'Sí, empezar nueva';
+  $('dlg').classList.add('open');
+});
+$('dNo').addEventListener('click', () => $('dlg').classList.remove('open'));
+$('dSi').addEventListener('click', () => {
+  if (modo === 'riego') { R = {h:{}, flujo:{}, turno:{}, editado:Date.now(), base:RBASE_FECHA}; $('dlg').classList.remove('open'); cabecera(); vista(); guardarR(); return; }
+  const prev = Object.assign({}, S.prev || {}), cuando = S.inicio || Date.now();
+  for (const p of pilas()) { const d = drenaje(num(S.t[p[0]])); if (d != null) prev[p[0]] = [Math.round(d * 100) / 100, cuando]; }
+  S = {t:{}, flujo:{}, otros:{}, inicio:0, editado:Date.now(), prev};
+  $('dlg').classList.remove('open'); cabecera(); vista(); guardar();
+});
+function resumenTexto() {
+  if (modo === 'riego') return riegoTexto();
+  const sr1 = totSR1(), q = ($('quien').value || '').trim();
+  const lin = ['Drenaje en terreno ' + hora(S.inicio || Date.now()) + (q ? ' · ' + q : '')];
+  for (const k of ['SR-1(cord)', 'SR-1(sur)', 'SR-1(costa)', 'SR-2']) {
+    const t = totEst(k), fl = num(S.flujo[k]);
+    lin.push(EST.find(e => e.k === k).n + ': ' + f1(t.s) + ' m³/h (' + t.n + ' pilas)' + (fl == null ? '' : ' · flujómetro ' + f1(fl)));
+  }
+  const fl1 = num(S.flujo['SR-1']);
+  lin.push('SR-1 total: ' + f1(sr1.s) + ' m³/h' + (fl1 == null ? '' : ' · flujómetro ' + f1(fl1)));
+  lin.push('', 'Detalle (seg → m³/h):');
+  for (const p of pilas().slice().sort((a, b) => a[0] - b[0])) { const s = num(S.t[p[0]]); if (s) { const d = drenaje(s), rf = refDe(p), v = rf ? Math.round((d - rf.v) / rf.v * 100) : null;
+    lin.push('Pila ' + p[0] + ': ' + String(S.t[p[0]]) + ' s → ' + f1(d) + (v == null ? '' : ' (' + rf.lab + ': ' + f1(rf.v) + ', ' + (v >= 0 ? '+' : '−') + Math.abs(v) + '%' + (Math.abs(v) > 25 ? ' REVISAR' : '') + ')')); } }
+  return lin.join('\n');
+}
+$('bWsp').addEventListener('click', () => { $('bWsp').href = 'https://wa.me/?text=' + encodeURIComponent(resumenTexto()); });
+$('quien').addEventListener('input', e => local('dren_quien', e.target.value));
+$('vista').addEventListener('click', e => { if (e.target.closest('[data-ctrl]')) $('fCtrl').click(); });
+$('fCtrl').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) cargarCtrl(f); });
+$('bCopiar').addEventListener('click', async () => {
+  const txt = resumenTexto(), ta = $('txtCopia');
+  try { await navigator.clipboard.writeText(txt); $('copiado').textContent = 'Resumen copiado. Puedes pegarlo en WhatsApp o en un correo.'; ta.hidden = true; }
+  catch (e) { ta.value = txt; ta.hidden = false; $('copiado').textContent = 'Mantén presionado el texto para copiarlo.'; }
+});
+$('balde').addEventListener('input', e => { const v = num(e.target.value); if (v > 0) { C.balde = v; C.editado = Date.now(); guardarConfig(); pintar(); } });
+$('nEst').innerHTML = EST.filter(e => e.k !== 'res').map(e => `<option value="${e.k}">${e.n}</option>`).join('');
+function listaPilas() {
+  $('listaPilas').innerHTML = EST.filter(e => e.k !== 'res').map(e => `<p class="hint" style="margin-top:10px">${e.n}</p><div class="chips">${dePila(e.k).map(p => `<span class="chip">${p[0]}<button type="button" data-q="${p[0]}" aria-label="Sacar pila ${p[0]}">×</button></span>`).join('')}</div>`).join('');
+}
+$('listaPilas').addEventListener('click', e => {
+  const b = e.target.closest('button[data-q]'); if (!b) return;
+  C.pilas = pilas().filter(p => String(p[0]) !== b.dataset.q); C.base = BASE_FECHA; C.editado = Date.now();
+  guardarConfig(); listaPilas(); vista();
+});
+$('bAgregar').addEventListener('click', () => {
+  const n = parseInt($('nPila').value, 10); if (!(n > 0)) { $('nPila').focus(); return; }
+  C.pilas = pilas().filter(p => p[0] !== n).concat([[n, $('nEst').value, $('nEtapa').value]]); C.base = BASE_FECHA; C.editado = Date.now();
+  $('nPila').value = ''; guardarConfig(); listaPilas(); vista();
+});
+
+// inicio
+function arrancar(h) {
+  const ls = local('dren_S'), lc = local('dren_C');
+  if (h && h.S) S = h.S; else if (ls) S = Object.assign(S, ls);
+  if (h && h.C) C = h.C; else if (lc) C = Object.assign(C, lc);
+  if (h && h.tab) tab = h.tab;
+  CT = (h && h.CT) || local('dren_CT') || null;
+  const lr = local('dren_R');
+  if (h && h.R) R = h.R; else if (lr) R = Object.assign(R, lr);
+  R.h = R.h || {}; R.flujo = R.flujo || {}; R.turno = R.turno || {};
+  if (R.base !== RBASE_FECHA) { R.h = {}; R.base = RBASE_FECHA; }
+  modo = (h && h.modo) || local('dren_modo') || 'dren'; if (h && h.rtab) rtab = h.rtab;
+  modoUI();
+  $('balde').value = String(C.balde).replace('.', ',');
+  $('quien').value = local('dren_quien') || '';
+  tabs(); cabecera(); vista(); listaPilas();
+  estado('Guardado en este teléfono', true);
+  conectar();
+}
+async function conectar() {
+  if (conectando) return; conectando = true;
+  try { await conectar0(); } finally { conectando = false; }
+}
+async function conectar0() {
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  if (!db) { estado('Guardado en este teléfono'); return; }
+  const tope = setTimeout(() => { pendiente = true; estado('Sin señal: guardado en el teléfono, se sube solo al volver la señal', true); }, 10000);
+  try {
+    const [a, b, c, k] = await Promise.all([db.doc('mediciones/actual').get(), db.doc('config/pilas').get(), db.doc('riego/actual').get(), db.doc('control/ultimo').get()]);
+    clearTimeout(tope);
+    if (a.exists && (a.data().editado || 0) > (S.editado || 0)) S = JSON.parse(JSON.stringify(a.data()));
+    if (b.exists && (b.data().editado || 0) > (C.editado || 0)) C = JSON.parse(JSON.stringify(b.data()));
+    if (c.exists && (c.data().editado || 0) > (R.editado || 0) && c.data().base === RBASE_FECHA) R = JSON.parse(JSON.stringify(c.data()));
+    if (k.exists && (k.data().editado || 0) > ((CT && CT.editado) || 0)) { CT = JSON.parse(JSON.stringify(k.data())); local('dren_CT', CT); }
+    dbListo = true; pendiente = false;
+    if (CT && (!k.exists || (k.data().editado || 0) < (CT.editado || 0))) guardarCT();
+    if (!a.exists || (a.data().editado || 0) < (S.editado || 0)) { if (S.editado) guardar(); }
+    if (!b.exists || (b.data().editado || 0) < (C.editado || 0)) { if (C.editado) guardarConfig(); }
+    if (!c.exists || (c.data().editado || 0) < (R.editado || 0)) { if (R.editado) guardarR(); }
+    local('dren_S', S); local('dren_C', C);
+    $('balde').value = String(C.balde).replace('.', ',');
+    if (!document.activeElement || document.activeElement === document.body) { cabecera(); vista(); listaPilas(); }
+    else { cabecera(); pintar(); }
+    estado('Guardado');
+  } catch (e) { clearTimeout(tope); pendiente = true; estado('Sin señal: guardado en el teléfono, se sube solo al volver la señal', true); }
+}
+// Sin señal en terreno (21-12): todo queda en el teléfono y se sube solo cuando vuelve la señal.
+function reintentar() {
+  if (!db || (navigator.onLine === false)) return;
+  if (!dbListo) { conectar(); return; }
+  if (!pendiente) return;
+  pendiente = false;
+  guardar(); guardarConfig(); guardarR(); if (CT) guardarCT();
+}
+window.addEventListener('online', reintentar);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reintentar(); });
+setInterval(reintentar, 60000);
+window.claude?.hot?.snapshot?.(() => ({S, C, tab, R, modo, rtab, CT}));
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(arrancar) : arrancar(hot?.data ?? null);
+}
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
