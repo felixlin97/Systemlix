@@ -209,25 +209,29 @@ function tabla(cel, titulo) {
   return {
     col: (...pre) => { for (let c = c0; c < c0 + 12; c++) { const h = normT(get(hr, c)); if (h && pre.every(x => h.includes(normT(x)))) return c; } return null; },
     val(lab, c) { if (c == null) return null; const L = normT(lab); for (let r = hr + 1; r < hr + 16; r++) if (normT(get(r, c0)) === L) return num(get(r, c)); return null; },
+    lista(c) { const out = []; if (c == null) return out; for (let r = hr + 1; r < hr + 20; r++) { const l = get(r, c0); if (l == null || l === '') { if (out.length) break; continue; } out.push([String(l), num(get(r, c))]); if (normT(l) === 'total') break; } return out; },
     filas(c) { const out = []; for (let r = hr + 1; r < hr + 30; r++) { const n = num(get(r, c0)); if (n == null) { if (out.length || normT(get(r, c0)) === 'total') break; continue; } out.push([n, get(r, c0 + 1) || '', num(get(r, c))]); } return out; }
   };
 }
 const fechaXL = v => { if (typeof v === 'number') { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000); return String(d.getUTCDate()).padStart(2, '0') + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + d.getUTCFullYear(); } return v ? String(v) : ''; };
 async function leerControl(buf) {
-  const cel = await leerHoja(buf, 'Report LIX'), out = {dren:{}, sec:{}, bom:{}, imp:null, res:{}, falta:[]};
+  const cel = await leerHoja(buf, 'Report LIX'), out = {dren:{}, sec:{}, bom:{}, imp:null, res:{}, etapas:[], agua:[], falta:[]};
   for (const [k, v] of cel) if (typeof v === 'string' && normT(v) === 'fecha') { for (let c = 1; c <= 3 && !out.fecha; c++) out.fecha = fechaXL(cel.get(k + c)); break; }
   const de = tabla(cel, 'DRENAJE POR ESTACIÓN');
-  if (de) { const cd = de.col('drenaje', 'm³/dia'), cp = de.col('conc'), ck = de.col('kilos');
-    for (const [k, lab] of [['SR-1(cord)', 'SR-1(cord)'], ['SR-1(sur)', 'SR-1(sur)'], ['SR-1(costa)', 'SR-1(costa)'], ['SR-1', 'Total SR-1'], ['SR-2', 'SR-2'], ['Total', 'Total']]) { const d = de.val(lab, cd); if (d != null) out.dren[k] = {d, ppm: de.val(lab, cp), kg: de.val(lab, ck)}; } }
+  if (de) { const cd = de.col('drenaje', 'm³/dia'), cp = de.col('conc'), ck = de.col('kilos'), cn = de.col('pilas');
+    for (const [k, lab] of [['SR-1(cord)', 'SR-1(cord)'], ['SR-1(sur)', 'SR-1(sur)'], ['SR-1(costa)', 'SR-1(costa)'], ['SR-1', 'Total SR-1'], ['SR-2', 'SR-2'], ['Total', 'Total']]) { const d = de.val(lab, cd); if (d != null) out.dren[k] = {d, ppm: de.val(lab, cp), kg: de.val(lab, ck), n: de.val(lab, cn)}; } }
   if (!Object.keys(out.dren).length) out.falta.push('drenaje por estación');
   const sr = tabla(cel, 'POR SET DE RIEGO');
-  if (sr) { const cr = sr.col('riego', 'm³/dia'), cd = sr.col('drenaje', 'm³/dia');
-    for (const k of SECT.concat(['Total'])) { const r = sr.val(k, cr); if (r != null) out.sec[k] = {r, d: sr.val(k, cd)}; } }
+  if (sr) { const cr = sr.col('riego', 'm³/dia'), cd = sr.col('drenaje', 'm³/dia'), cp = sr.col('conc'), ck = sr.col('kilos'), ce = sr.col('hidraulica'), cn = sr.col('pilas');
+    for (const k of SECT.concat(['Total'])) { const r = sr.val(k, cr); if (r != null) out.sec[k] = {r, d: sr.val(k, cd), ppm: sr.val(k, cp), kg: sr.val(k, ck), ef: sr.val(k, ce), n: sr.val(k, cn)}; } }
   if (!Object.keys(out.sec).length) out.falta.push('riego por sector');
   const rb = tabla(cel, 'RIEGO POR BOMBA');
   if (rb) { const cr = rb.col('riego', 'm³/dia'); for (const k of ['R-3', 'R-4', 'VOGT', 'Total']) { const r = rb.val(k, cr); if (r != null) out.bom[k] = r; } }
   const et = tabla(cel, 'RIEGO POR ETAPA'), ti = tabla(cel, 'RIEGO EN IMPREGNACIÓN');
   const ri = et ? et.val('Impregnación', et.col('riego', 'm³/dia')) : null;
+  if (et) { const cr = et.col('riego', 'm³/dia'), cn = et.col('pilas'); for (const k of ['Impregnación', 'Cabeza', 'Intermedia', 'Cola', 'Estruje']) { const r = et.val(k, cr); if (r != null) out.etapas.push([k, r, et.val(k, cn)]); } }
+  const ag = tabla(cel, 'CONSUMO DE AGUA');
+  if (ag) out.agua = ag.lista(ag.col('m³/dia')).filter(x => x[1] != null);
   if (ri != null || ti) out.imp = {r: ri, pilas: ti ? ti.filas(ti.col('riego', 'm³/dia')).filter(x => x[2] != null) : []};
   if (out.imp && out.imp.r == null) out.imp.r = out.imp.pilas.reduce((a, x) => a + x[2], 0);
   if (!out.imp) out.falta.push('riego en impregnación');
@@ -239,18 +243,29 @@ async function leerControl(buf) {
   return out;
 }
 const fct = () => CT && CT.fecha ? CT.fecha.slice(0, 5) : '';
+const pc0 = v => v == null ? '' : Math.round(v * 100) + '%';
+const extraTxt = c => [c.ppm != null && c.ppm > 0 ? f0(c.ppm) + ' ppm' : '', c.kg != null ? f0(c.kg) + ' kg/día' : ''].filter(Boolean).join(' · ');
 const pctTxt = (calc, ctl) => { if (!ctl) return ''; const v = Math.round((calc - ctl) / ctl * 100); return ' · calculado ' + (v >= 0 ? '+' : '−') + Math.abs(v) + '%'; };
-function ctrlCardHTML() {
+function aguaHTML() {
+  const a = (CT && CT.agua) || [], tot = a.find(x => normT(x[0]) === 'total'), fu = a.filter(x => normT(x[0]) !== 'total' && x[1] > 0);
+  if (!a.length) return '';
+  if (!tot || !(tot[1] > 0)) return '<p class="ctl">Agua nueva: sin dato en el control</p>';
+  return `<p class="ctl">Agua nueva ${f0(tot[1])} m³/día (${f1(tot[1] / 24)} m³/h)${fu.length ? ': ' + fu.map(x => esc(x[0]) + ' ' + f0(x[1])).join(' · ') : ''}</p>`;
+}
+function ctrlCardHTML(conBoton = true) {
   if (!CT) return `<p>Carga tu control interno (.xlsx) del día anterior para ver aquí su drenaje y riego por sector e impregnación.</p><button class="btn" type="button" data-ctrl="1">Cargar control del día</button>`;
   const r = CT.res || {};
   return `<h3>Control del ${esc(CT.fecha || '?')}<span></span></h3><p>Cargado ${esc(hora(CT.cargado))}${CT.archivo ? ' · ' + esc(CT.archivo) : ''}</p>
     ${r.riego != null ? `<p class="ctl">Riego total ${f0(r.riego)} m³/día (${f1(r.riego / 24)} m³/h)</p>` : ''}
     ${r.dren != null ? `<p class="ctl">Drenaje total ${f0(r.dren)} m³/día (${f1(r.dren / 24)} m³/h)</p>` : ''}
+    ${r.efh != null ? `<p class="ctl">Eficiencia hidráulica ${pc0(r.efh)}</p>` : ''}
     ${r.ppm != null ? `<p class="ctl">Concentración ${f0(r.ppm)} ppm${r.kg != null ? ' · kilos ' + f0(r.kg) + ' kg/día' : ''}</p>` : ''}
+    ${aguaHTML()}
+    ${(CT.etapas || []).length ? `<p><b>Riego por etapa</b></p>` + CT.etapas.map(([k, v, n]) => `<p class="ctl">${esc(k)}: ${f0(v)} m³/día${r.riego ? ' (' + pc0(v / r.riego) + ')' : ''}${n != null ? ' · ' + f0(n) + ' pilas' : ''}</p>`).join('') : ''}
     ${CT.falta && CT.falta.length ? `<p>No encontré: ${esc(CT.falta.join(', '))}.</p>` : ''}
-    <button class="btn sec" type="button" data-ctrl="1">Cargar otro control</button>`;
+    ${conBoton ? '<button class="btn sec" type="button" data-ctrl="1">Cargar otro control</button>' : ''}`;
 }
-function pintarCtrlCard(msg, err) { const el = $('ctrlCard'); if (el) el.innerHTML = (msg ? `<p${err ? ' class="err"' : ''}>${esc(msg)}</p>` : '') + ctrlCardHTML(); }
+function pintarCtrlCard(msg, err) { const el = $('ctrlCard'); if (el) el.innerHTML = (msg ? `<p${err ? ' class="err"' : ''}>${esc(msg)}</p>` : '') + ctrlCardHTML(el.dataset.boton !== '0'); }
 async function cargarCtrl(file) {
   pintarCtrlCard('Leyendo ' + file.name + '…');
   try {
@@ -373,13 +388,15 @@ function pintar() {
 function resumenHTML() {
   return `<div class="total"><div class="lab">Total drenaje medido (SR-1 + SR-2)</div><div class="num" id="tot">0<small>m³/h</small></div><div class="det" id="totDet"></div></div>
     <div id="cards"></div>
-    <h2>Comparar SR-1 completa</h2>${bloqueFlujo('SR-1')}`;
+    <h2>Comparar SR-1 completa</h2>${bloqueFlujo('SR-1')}
+    ${CT ? '<h2>Control del día anterior</h2><div id="ctrlCard" class="card" data-boton="0"></div>' : ''}`;
 }
 function pintarResumen() {
   const sr1 = totSR1(), sr2 = totEst('SR-2');
   $('tot').innerHTML = f1(sr1.s + sr2.s) + '<small>m³/h</small>';
   const ctot = CT && CT.dren && CT.dren.Total;
-  $('totDet').textContent = (sr1.n + sr2.n) + ' pilas medidas' + (ctot ? ' · control ' + fct() + ': ' + f1(ctot.d / 24) + ' m³/h' : '');
+  $('totDet').textContent = (sr1.n + sr2.n) + ' pilas medidas' + (ctot ? ' · control ' + fct() + ': ' + f1(ctot.d / 24) + ' m³/h' + (extraTxt(ctot) ? ' · ' + extraTxt(ctot) : '') : '');
+  pintarCtrlCard();
   const filas = ['SR-1(cord)', 'SR-1(sur)', 'SR-1(costa)'].map(k => [EST.find(e => e.k === k).n, totEst(k), k])
     .concat([['SR-1 total', sr1, 'SR-1'], ['SR-2', sr2, 'SR-2']]);
   $('cards').innerHTML = filas.map(([n, t, k]) => {
@@ -387,7 +404,7 @@ function pintarResumen() {
     const c = CT && CT.dren && CT.dren[k];
     return `<div class="card"><h3>${esc(n)}<span>${f1(t.s)} m³/h</span></h3><p>${t.n} pilas medidas</p>
       <p>${fl == null ? 'Sin lectura de flujómetro' : 'Flujómetro ' + f1(fl) + ' m³/h · diferencia ' + d.txt.replace(/<small>.*<\/small>/, '')}</p>
-      ${c ? `<p class="ctl">Control ${fct()}: ${f1(c.d / 24)} m³/h${c.ppm ? ' · ' + f0(c.ppm) + ' ppm' : ''}</p>` : ''}</div>`;
+      ${c ? `<p class="ctl">Control ${fct()}: ${f1(c.d / 24)} m³/h (${f0(c.d)} m³/día)${c.n != null ? ' · ' + f0(c.n) + ' pilas' : ''}</p><p class="ctl">${extraTxt(c)}${c.kg != null && CT.dren.Total && CT.dren.Total.kg ? ' (' + pc0(c.kg / CT.dren.Total.kg) + ' de los kilos)' : ''}</p>` : ''}</div>`;
   }).join('');
   const d = difTxt('SR-1', sr1.s), el = $('dif_SR1');
   if (el) { el.className = 'dif ' + d.cls; el.innerHTML = d.txt; }
@@ -436,7 +453,7 @@ function pintarRiego() {
         ${CT && CT.bom && CT.bom[b.k] != null ? `<p class="ctl">Control ${fct()}: ${f0(CT.bom[b.k])} m³/día${pctTxt(t.dia, CT.bom[b.k])}</p>` : ''}</div>`;
     }).join('');
     $('cardsS').innerHTML = SECT.map(sc => { const t = totR(RBASE.filter(p => p[2] === sc)), c = CT && CT.sec && CT.sec[sc]; return `<div class="card"><h3>${esc(sc)}<span>${f0(t.dia)} m³/día</span></h3><p>${t.n} pilas regando · promedio ${f1(t.dia / 24)} m³/h</p>
-      ${c ? `<p class="ctl">Control ${fct()}: riego ${f0(c.r)} m³/día${c.d != null ? ' · drenaje ' + f0(c.d) + ' m³/día' : ''}${pctTxt(t.dia, c.r)}</p>` : ''}</div>`; }).join('');
+      ${c ? `<p class="ctl">Control ${fct()}: riego ${f0(c.r)} m³/día${c.n != null ? ' · ' + f0(c.n) + ' pilas' : ''}${pctTxt(t.dia, c.r)}</p><p class="ctl">${[c.d != null ? 'drenaje ' + f0(c.d) + ' m³/día' : '', c.ef != null ? 'ef. hidráulica ' + pc0(c.ef) : '', extraTxt(c)].filter(Boolean).join(' · ')}</p>` : ''}</div>`; }).join('');
     const im = deImpreg(), ti = totR(im);
     const ci = CT && CT.imp, ctr = CT && CT.res && CT.res.riego, cip = n => { const x = ci && ci.pilas.find(y => y[0] === n); return x ? x[2] : null; };
     $('cardImp').innerHTML = `<h3>Impregnación<span>${f0(ti.dia)} m³/día</span></h3><p>${ti.n} de ${ti.de} pilas regando · promedio ${f1(ti.dia / 24)} m³/h · ${all.dia ? f1(ti.dia / all.dia * 100) : '0'}% del riego total</p>` +
